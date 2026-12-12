@@ -1,16 +1,9 @@
 """
 run_mu1e3.py
 
-Formal run for Section 5.3 at mu = 1e-3, the largest step size at which all
-three adaptive rules are stable and actually converged (slopes ~0 in
-`adaptive_mu_sweep.py`); Fast NLMF degrades from mu = 1e-1 and collapses at
-3e-1.  At this mu the three rules land within 0.5 dB of each other, so the
-speed comparison is made at matched steady state.
-
-All five rules share mu = 1e-3, the same data and the same initialisation per
-run, so the comparison is paired.  Momentum and Adam are included at this mu so
-that the matched-step-size picture is complete; their own tuned mu is covered
-by the separate scan.
+Diagnostic comparison at a common step size of 1e-3 with one hidden layer.
+For the fixed-budget comparison with method-specific rates and Wang FAL-BP,
+run table3_all.py.
 
 Per-run results are written incrementally, so the run can be stopped at any
 point and the paired statistics are still complete up to that run index.

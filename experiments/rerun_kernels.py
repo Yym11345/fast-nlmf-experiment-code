@@ -3,6 +3,7 @@ import math
 
 import numpy as np
 from numba import njit
+from wang_kernel import wang_mse
 
 
 @njit(inline="always")
@@ -43,7 +44,10 @@ def tanh_mse(x, desired, initial, method, alpha):
 
 @njit(nogil=True)
 def deep_mse(x, desired, weights, bias, widths, method, mu, alpha):
-    """Methods: NLMS, NLMF, Fast NLMF, plain FAL-BP, Momentum, Adam."""
+    """Methods: NLMS, NLMF, Fast NLMF, Wang FAL-BP, Momentum, Adam."""
+    if method == 3:
+        mse, w, b = wang_mse(x, desired, weights, bias, widths, mu, alpha)
+        return mse, w, b, np.zeros_like(w), np.zeros_like(w), np.zeros_like(b), np.zeros_like(b)
     w, b = weights.copy(), bias.copy()
     mw, vw = np.zeros_like(w), np.zeros_like(w)
     mb, vb = np.zeros_like(b), np.zeros_like(b)
@@ -70,8 +74,6 @@ def deep_mse(x, desired, weights, bias, widths, method, mu, alpha):
         elif method == 2:
             beta = 0.5 * (1.0 + mse[n] / (1.0 + mse[n]))
             qx, qe = alpha + 1.0 - beta, 1.0 + beta - alpha
-        elif method == 3:
-            qe = 2.0 - alpha
         delta[layers, 0] = signed_power(error, qe)
         # All deltas use the parameters from before the update.
         for layer in range(layers - 1, 0, -1):

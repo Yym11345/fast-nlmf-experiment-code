@@ -2,28 +2,10 @@
 mlp_synth_baselines.py
 
 Momentum (heavy-ball) and Adam baselines for the one-hidden-layer MLP
-teacher-student experiment of Section 5.3, requested by the co-author:
-
-    "Baselines: please add SGD with momentum and Adam, plus at least one of the
-     fractional-order methods we cite ([33]-[36])."
-
-The three adaptive rules (NLMS / NLMF / Fast NLMF) are re-run here under the
-*identical* protocol of `mlp_synth.py`, so that the five rules are compared on
-the same data, the same initialisation and the same budget.  Reproducing the
-three steady-state values of Section 5.3 (NLMS -24.2583, NLMF -24.0579,
-Fast NLMF -24.0573 dB) is the acceptance test of this script.
-
-Protocol (must not diverge from mlp_synth.py):
-    L = 4 inputs, H = 16 hidden units, tanh activation, linear output neuron
-    teacher weights ~ N(0, 0.5^2), output weight divided by sqrt(H), biases 0
-    student weights ~ N(0, 0.2^2), biases 0
-    N = 100000 samples per run, 300 Monte Carlo runs, noise variance 1e-5
-    the three adaptive rules share mu = 1e-4; fractional rules use alpha = 0.95
-    eps (normalisation denominator) = 1e-6
-
-Step sizes: momentum and Adam have their own natural scale and cannot reuse
-mu = 1e-4, so each gets its own mu, selected by a scan under a shortened
-budget (`--scan`).  The article must state this explicitly.
+teacher-student experiment. This diagnostic uses a shared global stream.
+For Table 3, use table3_all.py with its per-run seeds, learning rates and
+full squared prediction errors. The functions below record half-squared
+errors for compatibility with the original NumPy training code.
 
 Usage:
     python mlp_synth_baselines.py --scan    # mu scan, shortened budget
@@ -256,10 +238,8 @@ def train_mlp_plain(X, d, W1_init, b1_init, W2_init, b2_init,
 def make_run(rng, N):
     """Draw one Monte Carlo run.
 
-    `rng` must be the global numpy RNG seeded once with np.random.seed(0), so
-    that the sequence of draws is bit-identical to mlp_synth.py: the acceptance
-    test of this script is to reproduce the Section 5.3 steady-state values to
-    within 0.01 dB, which only holds if the data stream is the same.
+    The caller controls the seed schedule. Pass the global random state
+    to replay mlp_synth.py or a per-run RandomState for the fixed budget.
     """
     X = rng.randn(N, L)
     noise = np.sqrt(SIGMA) * rng.randn(N)
@@ -287,9 +267,8 @@ def steady_db(mse, steady_start):
 def run_ensemble(monte, N, mu_momentum, mu_adam, mu_falbp=None, verbose=True):
     """One ensemble pass over the rules.  Returns curves and per-run steady.
 
-    With mu_falbp given, the Case-4 fractional rule of reference [33] joins
-    the comparison with its own step size; otherwise the five original rules
-    are run exactly as before.
+    With mu_falbp given, run the online Wang update on this diagnostic
+    stream as well. Use table3_falbp.py for the fixed-budget seeds.
     """
     keys = ADAPTIVE_MODES + ["MOMENTUM", "ADAM"]
     if mu_falbp is not None:

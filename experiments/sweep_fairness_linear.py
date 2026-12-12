@@ -32,8 +32,6 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
-from falbp import train_linear_falbp
-
 RES = HERE / "results"
 
 L, N, sigma, eps, mu = 4, 100000, 1e-5, 1e-12, 0.005
@@ -41,15 +39,6 @@ alpha = 0.5
 WINDOW = 500
 TARGETS = [30, 35, 40, 45, 48]
 RULES = ["NLMS", "NLMF", "FAST_NLMF"]
-
-# the Case-4 fractional rule of [33], with its own step size; None until the
-# scan of scan_falbp_mu.py has selected the value that matches the level of
-# the three adaptive rules
-FALBP_ALPHA = 0.95     # best non-degenerate order; alpha = 1 degenerates to NLMS
-FALBP_MU = 0.005       # the protocol step size, at which all four rules share the level
-
-if FALBP_MU is not None:
-    RULES = RULES + ["FALBP"]
 
 SMOKE = "--smoke" in sys.argv
 MONTE = 5 if SMOKE else 500
@@ -141,13 +130,9 @@ def main():
         w_init = 10 * np.random.randn(L)
 
         for r in RULES:
-            if r == "FALBP":
-                curve = train_linear_falbp(X, d, w_init, mu=FALBP_MU,
-                                           alpha=FALBP_ALPHA, eps=eps)
-            else:
-                m = MU_BY_RULE[r]
-                curve = (run_nlms(X, d, w_init, m) if r == "NLMS"
-                         else RUNNERS[r](X, d, w_init, m, alpha))
+            m = MU_BY_RULE[r]
+            curve = (run_nlms(X, d, w_init, m) if r == "NLMS"
+                     else RUNNERS[r](X, d, w_init, m, alpha))
             tail = curve[int(0.9 * N):]
             sm = moving_average(10 * np.log10(curve + eps))
             rec = {"rule": r, "run": mc,
@@ -163,14 +148,15 @@ def main():
                   flush=True)
 
     # ---- acceptance test against the published alpha sweep ----
-    ref = np.load(RES / "alpha_sensitivity_curves_full.npz")
+    reference = RES / "alpha_sensitivity_curves_full.npz"
+    ref = np.load(reference) if MONTE == 500 and reference.exists() else None
     print()
     print("acceptance against alpha_sensitivity_curves_full.npz:")
     for r, key in (("NLMS", "NLMS"), ("NLMF", "NLMF_a0.50"),
                    ("FAST_NLMF", "FAST_NLMF_a0.50")):
         mine = curves[r] / MONTE
-        if MONTE != 500:
-            print("  %-11s (skipped, not the full 500 runs)" % r)
+        if ref is None:
+            print("  %-11s (comparison requires both full sweeps)" % r)
             continue
         diff = np.max(np.abs(mine - ref[key]))
         print("  %-11s max |difference| = %.3e  %s"
@@ -188,7 +174,7 @@ def main():
         sm = moving_average(10 * np.log10(ens + eps))
         cr = [first_cross(sm, t) for t in TARGETS]
         table[r] = (tail, tail - prev, cr)
-        mu_used = FALBP_MU if r == "FALBP" else MU_BY_RULE[r]
+        mu_used = MU_BY_RULE[r]
         print("  %-11s %-9g %9.4f %+8.4f %s"
               % (r, mu_used, tail, tail - prev, "  ".join("%9d" % c for c in cr)))
 

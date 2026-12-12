@@ -1,20 +1,10 @@
 """
 sweep_fairness_deep_baselines.py
 
-SGD with momentum and Adam added to the deep MLP of Section 5.6 (M = 2 and
-M = 3 hidden layers), under the matched-steady-state protocol of
-`sweep_fairness_deep.py`.
-
-The four adaptive rules of that script are already matched at mu = 1e-3.  The
-two first-order optimisers are unnormalised, so they cannot reuse that step
-size and each of them gets its own, selected by the same flatness criterion
-and by the distance of its level to the level the adaptive family shares.
-
-The data stream is the one of `sweep_fairness_deep.full()`: seed 0, then per
-run X, the observation noise, and per depth the teacher and the student
-initialisation.  The rules consume no random numbers, so replaying the stream
-and running only the two new rules pairs them with the published per-run
-records on (depth, run).
+Historical step-size diagnostics for momentum SGD and Adam on two- and
+three-hidden-layer MLPs. The diagnostic uses 50,000 samples. Use
+table3_all.py for the 100,000-sample comparison with the Wang baseline.
+The optional --analyze mode also needs previously saved probe files.
 
 Usage:
     python sweep_fairness_deep_baselines.py --selftest
@@ -224,7 +214,7 @@ def probe():
 
 TARGETS = [-15.0, -16.0, -17.0, -18.0, -19.0]
 FAMILY_MU = 1e-3
-FAMILY_RULES = ["NLMS", "NLMF", "FAST_NLMF", "FALBP"]
+FAMILY_RULES = ["NLMS", "NLMF", "FAST_NLMF"]
 MATCHED_MU = {"momentum": [3e-5, 1e-4], "adam": [1e-5, 3e-5]}
 
 
@@ -473,8 +463,7 @@ def analyze():
         print("  %-14s %9s %8s   %s"
               % ("rule", "level dB", "slope",
                  "  ".join("%7s" % ("%ddB" % int(-t)) for t in TARGETS)))
-        for key in ["M%d_NLMS" % M, "M%d_NLMF" % M, "M%d_FAST_NLMF" % M,
-                    "M%d_FALBP" % M]:
+        for key in ["M%d_NLMS" % M, "M%d_NLMF" % M, "M%d_FAST_NLMF" % M]:
             e = ens_of(zo, key)
             if e is None:
                 continue

@@ -1,9 +1,5 @@
 """Alpha sensitivity of the fixed-order and dynamic-order rules.
 
-Feedback item: "Choice of alpha: alpha changes between experiments (0.5,
-0.55, 0.95). Please add a short sensitivity test over alpha for at least one
-experiment."
-
 Protocol (linear system identification, Section 5.1):
   * N = 100000 samples, same teacher-student setting as FastLMS.py
   * the teacher, the input sequence and the initial weight are drawn once per

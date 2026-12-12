@@ -91,6 +91,9 @@ def train_mlp_deep(X, d, init_params, mu, alpha, eps, mode="NLMS"):
     （动态时 alpha_e=1+beta-alpha），所有中间因子（权重传输、tanh 导数）
     与局部输入取输入侧阶 alpha_x（NLMF 时 =alpha，FAST 时 =alpha+1-beta）。
     """
+    if mode == "FALBP":
+        from falbp_wang import train_mlp_deep_falbp_plain
+        return train_mlp_deep_falbp_plain(X, d, init_params, mu, alpha, eps)
     N = X.shape[0]
     M = len(init_params) - 1          # 隐层数；params[M] 为输出层
     W = [p[0].copy() for p in init_params]
@@ -120,13 +123,6 @@ def train_mlp_deep(X, d, init_params, mu, alpha, eps, mode="NLMS"):
             beta = 0.5 * (1.0 + e ** 2 / (1.0 + e ** 2))
             q_x = alpha + 1.0 - beta
             q_e = 1.0 + beta - alpha
-        elif mode == "FALBP":
-            # Case-4 fractional gradient of [33]: the fractional order is
-            # applied to the loss only, while the backward chain towards the
-            # intermediate and leaf nodes and the local inputs stay integer
-            # order.  At alpha = 1 this is NLMS.
-            q_x = 1.0
-            q_e = 2.0 - alpha
         else:
             raise ValueError("Unsupported mode.")
 
