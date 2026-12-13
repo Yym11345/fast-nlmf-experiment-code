@@ -1,24 +1,12 @@
-"""
-mlp_deep_synth.py
+"""Synthetic MLPs for Tables 1 and 2 and Figure 4b,c.
 
-会议实验（多层 MLP，M 个隐层，M 可配）。
-Teacher-student 合成数据，对比 NLMS-BP / NLMF-BP / Fast NLMF-BP，
-链式规则为期刊论文 Sec. III 的 uniform-order signed-power 构造，
-多层递归按 Sec. III-H：(ml-delta-term) / (ml-delta-M) / (ml-delta-l)。
+The full run uses 100 paired runs of 50,000 samples per depth (2 and 3).
+All methods use mu=1e-4 and epsilon=1e-6. Both fractional rules use
+alpha=0.95. Stored curves are half-squared errors. Multiply by two
+before computing the paper's MSE and first trailing-window crossing.
 
-协议与期刊 Sec. V-C 对齐：
-  L=4 输入，每个隐层 H=16，tanh，单神经元线性输出；
-  教师权重 std=0.5（输出层再除 sqrt(H)），输出偏置 0；
-  学生初始化 std=0.2，偏置 0；
-  N=100000，噪声方差 1e-5，mu=1e-4（所有层、所有模式共享），
-  alpha=0.95（NLMF / FAST_NLMF），eps=1e-6，monte=300
-  （与 intermediate_sp/mlp_synth.py 的用户设定一致）。
-
-所有 delta 均由 pre-update 权重计算（严格在线，输出层先行与之等价）。
-
-用法：
-  python mlp_deep_synth.py smoke   # 烟雾测试 N=5000, monte=2
-  python mlp_deep_synth.py         # 全量运行
+Run without arguments for the base settings. The smoke command uses
+two runs of 5,000 samples. Use table3_all.py for Table 3A.
 """
 import csv
 import sys
@@ -192,7 +180,7 @@ def main():
 
     for mc in range(monte):
         print(f"Monte Carlo {mc + 1}/{monte}", flush=True)
-        # 同一 monte 内，三种深度共享输入序列与噪声（期刊协议）
+        # 同一 monte 内，两种深度共享输入序列与噪声（期刊协议）
         X = np.random.randn(N, L)
         noise = np.sqrt(sigma) * np.random.randn(N)
         for M in DEPTHS:

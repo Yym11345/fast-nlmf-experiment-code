@@ -1,4 +1,4 @@
-"""Reproduce Table 6A time to target for 100 matched two-hidden-layer runs."""
+"""Reproduce Section 5.6 time to target for 100 matched two-hidden-layer runs."""
 # deep_workloads sets a single BLAS thread before importing NumPy.
 from deep_workloads import atomic_npz, deep_input, train_mlp_deep
 
@@ -89,7 +89,7 @@ def timing_orders():
 
 def trainer(method, x, desired, init, steps):
     # The original trainer records half squared error; restore squared error
-    # outside the timed interval, as in the existing Table 6A measurement.
+    # outside the timed interval, as in the existing Section 5.6 measurement.
     return train_mlp_deep, (x[:steps], desired[:steps], init), dict(
         mu=MU, alpha=ALPHA, eps=EPS, mode=method
     ), 2

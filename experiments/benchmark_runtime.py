@@ -3,9 +3,9 @@
 Measures the wall-clock cost of one online update for each rule, using the
 same update code that produces the paper's figures and tables:
 
-  * linear filter (§5.1)      -- update loops copied verbatim from FastLMS.py
-  * one-hidden-layer MLP (§5.3, §5.4) -- mlp_synth.train_mlp_bp
-  * LSTM (§5.6)               -- lstm.train_one_standard_lstm /
+  * linear filter (§5.2)      -- update loops copied verbatim from FastLMS.py
+  * one-hidden-layer MLP (§5.3) -- mlp_synth.train_mlp_bp
+  * LSTM (§5.4)               -- lstm.train_one_standard_lstm /
                                   lstm.train_one_adaptive_lstm
 
 Everything runs on the CPU in the same NumPy environment as the experiments.
@@ -154,9 +154,9 @@ def main():
     print('python    :', platform.python_version(), '| numpy', np.__version__)
     print()
 
-    families = [('linear filter (Sec. 5.1)', bench_linear()),
-                ('one-hidden-layer MLP (Sec. 5.3, 5.4)', bench_mlp()),
-                ('LSTM (Sec. 5.6)', bench_lstm())]
+    families = [('linear filter (Sec. 5.2)', bench_linear()),
+                ('one-hidden-layer MLP (Sec. 5.3)', bench_mlp()),
+                ('LSTM (Sec. 5.4)', bench_lstm())]
 
     rows = []
     for fam, res in families:
@@ -175,6 +175,7 @@ def main():
         print()
 
     out_csv = HERE / 'results' / 'runtime_per_iteration.csv'
+    out_csv.parent.mkdir(parents=True, exist_ok=True)
     with out_csv.open('w', newline='', encoding='utf-8') as f:
         w = csv.DictWriter(f, fieldnames=['family', 'method',
                                           'ms_per_iteration', 'median_ms',

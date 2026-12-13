@@ -1,4 +1,4 @@
-"""Run the paired two-hidden-layer normalisation comparison in Figure 5."""
+"""Run the paired two-hidden-layer normalisation comparison in Section 5.3.1."""
 import argparse
 from pathlib import Path
 import sys

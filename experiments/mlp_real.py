@@ -21,7 +21,7 @@ SHOW_FIG = False
 
 # Smoke mode (python mlp_real.py --smoke) runs a tiny budget and writes to
 # temporary filenames, so that verifying the plumbing never overwrites the
-# finalised Fig. 6 or its result tables.
+# finalised Fig. 5 or its result tables.
 SMOKE = "--smoke" in sys.argv
 SUFFIX = "_smoke" if SMOKE else ""
 

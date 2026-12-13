@@ -2,7 +2,7 @@
 sweep_fairness_linear.py
 
 Matched-steady-state comparison for the linear system identification of
-Section 5.1.
+Section 5.2.
 
 The data stream is the one of `alpha_sensitivity.py` (np.random.seed(0) and
 the same per-run draw order), so the ensemble curves of this run must
@@ -14,7 +14,7 @@ On top of the ensemble quantities it records the per-run crossing times, so
 that the three rules can be compared with paired statistics as in the
 one-hidden-layer MLP experiment.
 
-Protocol (Section 5.1): L = 4, N = 100000, teacher weights ~ N(0, 2^2),
+Protocol (Section 5.2): L = 4, N = 100000, teacher weights ~ N(0, 2^2),
 observation noise variance 1e-5, filter initialisation ~ N(0, 10^2),
 mu = 0.005, alpha = 0.5, eps = 1e-12, 500 Monte Carlo runs.
 

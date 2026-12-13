@@ -1,6 +1,6 @@
 """Alpha sensitivity of the fixed-order and dynamic-order rules.
 
-Protocol (linear system identification, Section 5.1):
+Protocol (linear system identification, Section 5.2):
   * N = 100000 samples, same teacher-student setting as FastLMS.py
   * the teacher, the input sequence and the initial weight are drawn once per
     Monte Carlo run and SHARED by every alpha value, so that the comparison

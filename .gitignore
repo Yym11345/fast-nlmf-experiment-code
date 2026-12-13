@@ -6,3 +6,19 @@ Figures/
 Programmes/
 experiments/results/
 ETTh1.csv
+
+# Local experiment inputs, measurements, plots and caches
+data/
+results/
+logs/
+_mpl/
+*.csv
+*.tsv
+*.npz
+*.npy
+*.log
+*.png
+*.pdf
+*.zip
+*.nbc
+*.nbi

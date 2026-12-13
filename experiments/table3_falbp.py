@@ -1,4 +1,4 @@
-"""Reproduce the three online FAL-BP rows in Table 3 using synthetic data."""
+"""Reproduce online FAL-BP at the three depths of Table 3A using synthetic data."""
 import argparse
 import csv
 import math
@@ -17,9 +17,6 @@ MU = 0.0003
 ALPHA = 0.95
 RUNS = {1: 300, 2: 100, 3: 100}
 TARGET_DB = {1: -19, 2: -15, 3: -15}
-# Means of the unrounded terminal dB levels of NLMS-BP, NLMF-BP and
-# Fast NLMF-BP. Used only in the Gap column, after all FAL-BP runs.
-CORE_MEAN_DB = {1: -21.816711178471138, 2: -18.978734021742884, 3: -17.03833634855827}
 
 
 def network(rng, depth, teacher):
@@ -97,7 +94,7 @@ def summarise(depth, total, count, reached):
     return dict(depth=depth, method="FAL-BP", mu=MU, runs=count, N=N,
                 target_dB=TARGET_DB[depth], n_reached=reached,
                 samples_to_target=crossing(curve, TARGET_DB[depth]),
-                final_mse_dB=terminal, gap_dB=terminal - CORE_MEAN_DB[depth],
+                final_mse_dB=terminal,
                 drift_dB_10k=terminal - previous)
 
 

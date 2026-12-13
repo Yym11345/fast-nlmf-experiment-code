@@ -14,7 +14,7 @@ RES_DIR = HERE / "results"
 
 # Smoke mode (python mlp_synth.py --smoke) runs a tiny budget and writes to
 # temporary filenames, so that verifying the plumbing never overwrites the
-# finalised Fig. 5 or its result tables.
+# finalised Fig. 4 or its result tables.
 SMOKE = "--smoke" in sys.argv
 SUFFIX = "_smoke" if SMOKE else ""
 

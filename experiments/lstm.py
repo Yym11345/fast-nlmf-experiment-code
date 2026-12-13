@@ -26,7 +26,7 @@ VAL_RATIO = 0.1
 HIDDEN_DIM = 16
 OUTPUT_DIM = 1
 EPOCHS = 70                    
-CHECKPOINT_EPOCHS = (60, 70)   # (Table I: MSE60/MSE70/RMSE70/MAE70)
+CHECKPOINT_EPOCHS = (60, 70)   # (validation-based checkpoint selection)
 VAL_MILESTONES = (0, 20, 60, 70)  
 
 # Fractional order
@@ -508,10 +508,10 @@ def val_model(p, data):
 def train_model(data, init_params, mode):
     """
     Train one algorithm (all modes share the same initial parameters).
-    Paper IV-E protocol: epoch 0 (before any parameter update) evaluates
+    Section 5.4 protocol: epoch 0 (before any parameter update) evaluates
     validation first; then every epoch end evaluates validation;
     parameter snapshots are saved at CHECKPOINT_EPOCHS for test-set
-    evaluation (Table I).
+    evaluation (Table 4).
     """
     p = copy_params(init_params)
 
@@ -526,7 +526,7 @@ def train_model(data, init_params, mode):
 
     # Epoch 0: validation MSE before any parameter update; the four modes
     # share the same initial weights, so the four validation curves share
-    # the same starting point (paper Fig. 8).
+    # the same starting point (paper Fig. 5b).
     val_mse0, _, _ = val_model(p, data)
     val_epoch_curve.append(val_mse0)
     print(f"LSTM-{mode}: Epoch 0/{EPOCHS} (before training), "
@@ -591,7 +591,7 @@ def get_label_map():
 
 
 def plot_training_loss_curves(loss_dict):
-    """Figure 7: epoch-mean training loss (x-axis Epoch 1..EPOCHS)."""
+    """Diagnostic plot of epoch-mean training loss (x-axis Epoch 1..EPOCHS)."""
     plt.figure(figsize=(7.5, 4.5))
 
     label_map = get_label_map()
@@ -620,7 +620,7 @@ def plot_training_loss_curves(loss_dict):
 
 
 def plot_val_mse_curves(val_curve_dict):
-    """Figure 8: validation MSE (x-axis Epoch 0..EPOCHS, 0 = before any parameter update)."""
+    """Diagnostic plot of validation MSE (x-axis Epoch 0..EPOCHS, 0 = before any parameter update)."""
     plt.figure(figsize=(7.5, 4.5))
 
     label_map = get_label_map()
@@ -674,6 +674,33 @@ def selftest_alpha1_identity(data):
 
 # Main program
 
+def table4_summary(validation, tests, seeds):
+    """Select checkpoints by validation MSE separately for each method and seed."""
+    rows = []
+    for mode in MODES:
+        epochs, scores = [], []
+        for i, _ in enumerate(seeds):
+            target = validation["NLMS"][i][EPOCHS]
+            curve = np.asarray(validation[mode][i])
+            if not np.isfinite(target) or not np.isfinite(curve).all():
+                raise ValueError("Invalid validation MSE")
+            hits = np.flatnonzero(curve <= target)
+            if hits.size:
+                epochs.append(int(hits[0]))
+            checkpoint = min(CHECKPOINT_EPOCHS, key=lambda ep: curve[ep])
+            mse, _, mae = tests[mode][i][checkpoint]
+            scores.append((mse, mae))
+        values = np.asarray(scores) * 1000
+        mean = values.mean(axis=0)
+        sd = values.std(axis=0, ddof=1 if len(seeds) > 1 else 0)
+        rows.append(dict(method=mode, seeds=len(seeds), attained=len(epochs),
+                         median_epoch=np.median(epochs) if epochs else None,
+                         min_epoch=min(epochs, default=None), max_epoch=max(epochs, default=None),
+                         mse_x1000=mean[0], mse_sd_x1000=sd[0],
+                         mae_x1000=mean[1], mae_sd_x1000=sd[1]))
+    return rows
+
+
 def main():
     data = load_data()
     selftest_alpha1_identity(data)
@@ -681,7 +708,7 @@ def main():
     input_dim = len(data["feature_cols"])
 
     seeds_to_run = SEEDS if SEEDS else [SEED]
-    print(f"\nFormal experiment (paper IV-E protocol): {len(seeds_to_run)} seed(s) "
+    print(f"\nFormal experiment (Section 5.4 protocol): {len(seeds_to_run)} seed(s) "
           f"{seeds_to_run} x {len(MODES)} mode(s): {MODES}")
     print(f"(EPOCHS={EPOCHS}, epoch 0 validation + checkpoints {CHECKPOINT_EPOCHS} test, "
           f"full training/test samples)")
@@ -737,7 +764,11 @@ def main():
         RES_DIR / "lstm_results_per_seed.csv", index=False, encoding="utf-8-sig"
     )
 
-    # ---------- Summary CSV (Table I test metrics + validation milestones) ----------
+    # Table 4 uses validation selection, independently of the fixed-epoch diagnostics.
+    selected = table4_summary(val_curve_dict, test_results, seeds_to_run)
+    pd.DataFrame(selected).to_csv(RES_DIR / "table4.csv", index=False, encoding="utf-8-sig")
+
+    # ---------- Diagnostic summary for each fixed checkpoint ----------
     summary_rows = []
     for mode in MODES:
         val_mean = np.vstack(
@@ -771,7 +802,7 @@ def main():
         RES_DIR / "lstm_summary.csv", index=False, encoding="utf-8-sig"
     )
 
-    # ---------- Curve data CSV (Fig. 7 / Fig. 8 numeric values) ----------
+    # ---------- Training curves and validation curves for Figure 5b ----------
     n_ep = len(loss_dict[MODES[0]][0])
     loss_out = {"epoch": np.arange(1, n_ep + 1)}
     val_out = {"epoch": np.arange(0, n_ep + 1)}
@@ -789,10 +820,10 @@ def main():
         RES_DIR / "lstm_val_curve.csv", index=False, encoding="utf-8-sig"
     )
 
-    # ---------- Table I-style print ----------
+    # ---------- Diagnostic metrics at individual checkpoints ----------
     ep60, ep70 = CHECKPOINT_EPOCHS[0], CHECKPOINT_EPOCHS[-1]
     print("\n" + "=" * 92)
-    print(f"Table I: ETTh1 single-step forecasting test metrics "
+    print(f"ETTh1 fixed-checkpoint diagnostics "
           f"({len(seeds_to_run)} seeds {seeds_to_run}, {EPOCHS} epochs, mean ± std)")
     print("=" * 92)
     print(f"{'Method':18s} {f'MSE{ep60}':>20s} {f'MSE{ep70}':>20s} "
